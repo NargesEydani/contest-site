@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>پنل ادمین مسابقه</title>
+<style>
+:root{--bg:#0f1118;--card:#1a1d29;--tx:#e8eaf2;--mut:#9aa1b5;--ac:#8b93ff;--bd:#2b3042}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:Tahoma,Vazirmatn,sans-serif;line-height:1.8}
+main{max-width:1000px;margin:0 auto;padding:24px 16px}h1{font-size:24px;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:20px;margin-bottom:16px}
+input,select,button{font:inherit;color:var(--tx);background:#12141d;border:1.5px solid var(--bd);border-radius:12px;padding:8px 16px}
+button{cursor:pointer}button.p{background:linear-gradient(135deg,#4f46e5,#7c3aed);border:0;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.err{color:#f87171;min-height:24px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px 8px;border-bottom:1px solid var(--bd);text-align:center}th{color:var(--ac)}
+.tbl{overflow-x:auto}.m{color:var(--mut);font-size:13px}footer{text-align:center;color:var(--mut);font-size:13px;padding:20px}
+@media print{body{background:#fff;color:#000}.noprint{display:none!important}.card{border:0;padding:0}th,td{border:1px solid #888;color:#000}th{background:#eee}h1,.m{color:#000}}
+</style></head><body><main>
+<h1>پنل ادمین مسابقه</h1>
+<div class="card noprint" id="lg"><div class="row"><input id="pw" type="password" placeholder="رمز ادمین" autocomplete="current-password"><button class="p" id="go">ورود</button></div><div class="err" id="er"></div></div>
+<div id="pn" hidden>
+<div class="card noprint"><div class="row"><label>روز: <select id="dy"></select></label><button id="rf">بروزرسانی</button><button id="csv">خروجی CSV</button><button class="p" id="pdf">خروجی PDF</button><button id="ex">خروج</button></div></div>
+<div class="card"><h2 id="tt" style="margin-top:0"></h2><p class="m" id="cn"></p><div class="tbl"><table><thead><tr><th>رتبه</th><th>نام و نام خانوادگی</th><th>شماره دانشجویی</th><th>شماره تماس</th><th>رشته</th><th>حل شده</th><th>امتیاز</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+</div></main><footer>طراحی و توسعه توسط نرگس عیدانی</footer>
+<script>
+const $=i=>document.getElementById(i);let P=[];
+function fd(d){try{return new Date(d+"T12:00:00").toLocaleDateString("fa-IR",{weekday:"long",year:"numeric",month:"long",day:"numeric"})}catch(e){return d}}
+async function load(pw){const r=await fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pw})});if(r.status==401)throw new Error("رمز اشتباه است");if(!r.ok)throw new Error("خطا در دریافت اطلاعات");P=(await r.json()).participants}
+function days(){return[...new Set(P.map(x=>x.day))].sort().reverse()}
+function draw(){const sel=$("dy"),old=sel.value;sel.innerHTML="";days().forEach(d=>{const o=document.createElement("option");o.value=d;o.textContent=fd(d);sel.appendChild(o)});if(days().includes(old))sel.value=old;const d=sel.value,rows=P.filter(x=>x.day==d);$("tt").textContent=d?"نتایج "+fd(d):"هنوز کسی ثبت نام نکرده است";$("cn").textContent=rows.length+" شرکت کننده";const tb=$("tb");tb.innerHTML="";rows.forEach((x,i)=>{const tr=document.createElement("tr");[i+1,x.name,x.sid,x.phone,x.field,x.solved,x.pts].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)})}
+async function enter(pw){try{await load(pw);sessionStorage.setItem("ap",pw);$("lg").hidden=true;$("pn").hidden=false;$("er").textContent="";draw()}catch(e){sessionStorage.removeItem("ap");$("lg").hidden=false;$("pn").hidden=true;$("er").textContent=e.message}}
+$("go").onclick=()=>enter($("pw").value);$("pw").onkeydown=e=>{if(e.key=="Enter")enter($("pw").value)};
+$("rf").onclick=()=>enter(sessionStorage.getItem("ap")||"");$("dy").onchange=draw;$("pdf").onclick=()=>window.print();
+$("ex").onclick=()=>{sessionStorage.removeItem("ap");P=[];$("pn").hidden=true;$("lg").hidden=false;$("pw").value=""};
+$("csv").onclick=()=>{const d=$("dy").value,q=v=>'"'+String(v).replace(/"/g,'""')+'"',l=[["رتبه","نام","شماره دانشجویی","شماره تماس","رشته","حل شده","امتیاز"].map(q).join(",")];P.filter(x=>x.day==d).forEach((x,i)=>l.push([i+1,x.name,x.sid,x.phone,x.field,x.solved,x.pts].map(q).join(",")));const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+l.join("\n")],{type:"text/csv;charset=utf-8"}));a.download="results-"+d+".csv";a.click()};
+if(sessionStorage.getItem("ap"))enter(sessionStorage.getItem("ap"));
+</script></body></html>
