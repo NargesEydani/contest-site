@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>آزمایش سریع Codino AI</title>
+  <style>
+    :root {
+      --brand: #5b4bff;
+      --brand-2: #a855f7;
+      --bg: #f5f4fb;
+      --surface: #ffffff;
+      --text: #17162b;
+      --muted: #6b6885;
+      --border: #e4e1f4;
+      --danger: #e11d48;
+      --ok: #059669;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Tahoma, "Segoe UI", sans-serif;
+      background: radial-gradient(1200px 500px at 90% -10%, #e9e5ff, transparent), var(--bg);
+      color: var(--text);
+      line-height: 1.9;
+    }
+    main { max-width: 820px; margin: 0 auto; padding: 32px 16px 64px; }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .mark {
+      width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
+      color: #fff; font-weight: 800; font-size: 1.25rem;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      box-shadow: 0 8px 20px rgba(91, 75, 255, .3);
+    }
+    h1 { font-size: 1.35rem; margin: 0; }
+    .sub { color: var(--muted); margin: 0 0 20px; font-size: .9rem; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px; margin-bottom: 16px; box-shadow: 0 10px 30px rgba(40, 30, 110, .06);
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .row > * { flex: 1 1 220px; }
+    label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%; font: inherit; color: var(--text); background: #fbfaff;
+      border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(91, 75, 255, .15); }
+    textarea { min-height: 96px; resize: vertical; }
+    .status { display: inline-flex; align-items: center; gap: 8px; font-size: .82rem; color: var(--muted); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #c7c4dc; }
+    .dot.ok { background: var(--ok); }
+    .dot.off { background: var(--danger); }
+    button {
+      font: inherit; font-weight: 700; color: #fff; cursor: pointer; border: 0;
+      border-radius: 12px; padding: 10px 22px;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      box-shadow: 0 8px 18px rgba(91, 75, 255, .28);
+    }
+    button:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+    .actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+    .hint { font-size: .76rem; color: var(--muted); }
+    #log { display: flex; flex-direction: column; gap: 12px; min-height: 60px; }
+    .msg { padding: 12px 14px; border-radius: 14px; white-space: pre-wrap; word-break: break-word; font-size: .92rem; }
+    .msg.user { background: #efedff; align-self: flex-start; max-width: 88%; }
+    .msg.assistant { background: #f8f7ff; border: 1px solid var(--border); align-self: flex-end; max-width: 94%; }
+    .msg.system { background: #fff5f6; border: 1px solid #ffd6de; color: #9f1239; align-self: center; max-width: 100%; font-size: .86rem; }
+    .msg .who { display: block; font-size: .72rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .empty { color: var(--muted); font-size: .88rem; text-align: center; padding: 12px 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="mark" aria-hidden="true">C</div>
+      <div>
+        <h1>آزمایش سریع دستیار Codino</h1>
+        <p class="sub">این صفحه فقط برای امتحان کردن سرویس AI است؛ سایت اصلی Codino جداگانه است.</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="row">
+        <div>
+          <label for="base">آدرس سرویس</label>
+          <input id="base" dir="ltr" value="http://127.0.0.1:8000" spellcheck="false">
+        </div>
+        <div>
+          <label for="mode">حالت پاسخ</label>
+          <select id="mode">
+            <option value="chat">گفت‌وگوی آزاد (chat)</option>
+            <option value="hint">راهنمایی بدون جواب (hint)</option>
+            <option value="review">مرور کد (review)</option>
+            <option value="debug">رفع خطا (debug)</option>
+          </select>
+        </div>
+        <div>
+          <label for="token">توکن دسترسی (اختیاری)</label>
+          <input id="token" dir="ltr" placeholder="X-Codino-Token" autocomplete="off">
+        </div>
+      </div>
+      <div class="actions">
+        <span class="status"><span id="dot" class="dot"></span><span id="status-text">در حال بررسی سرویس…</span></span>
+        <button id="check" type="button">بررسی اتصال</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div id="log"><div class="empty">گفت‌وگو هنوز شروع نشده است. یک سؤال بنویس و بفرست.</div></div>
+    </section>
+
+    <section class="card">
+      <label for="message">پیام تو</label>
+      <textarea id="message" placeholder="مثلاً: تفاوت حلقه for و while را ساده توضیح بده"></textarea>
+      <div class="actions">
+        <span class="hint">Enter برای ارسال · Shift+Enter برای خط جدید</span>
+        <div>
+          <button id="clear" type="button" style="background:#fff;color:var(--text);border:1px solid var(--border);box-shadow:none">پاک کردن</button>
+          <button id="send" type="button">ارسال</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const baseInput = $("base");
+    const tokenInput = $("token");
+    const modeInput = $("mode");
+    const messageInput = $("message");
+    const sendButton = $("send");
+    const log = $("log");
+    const dot = $("dot");
+    const statusText = $("status-text");
+    const history = [];
+
+    baseInput.value = localStorage.getItem("codino_ai_base") || baseInput.value;
+    tokenInput.value = localStorage.getItem("codino_ai_token") || "";
+    baseInput.addEventListener("change", () => localStorage.setItem("codino_ai_base", baseInput.value.trim()));
+    tokenInput.addEventListener("change", () => localStorage.setItem("codino_ai_token", tokenInput.value.trim()));
+
+    function headers() {
+      const result = { "Content-Type": "application/json" };
+      const token = tokenInput.value.trim();
+      if (token) result["X-Codino-Token"] = token;
+      return result;
+    }
+
+    function setStatus(state, text) {
+      dot.className = "dot " + state;
+      statusText.textContent = text;
+    }
+
+    async function checkHealth() {
+      setStatus("", "در حال بررسی سرویس…");
+      try {
+        const response = await fetch(baseInput.value.trim().replace(/\/+$/, "") + "/health");
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error("bad status");
+        if (data.ai_enabled) setStatus("ok", "دستیار فعال است · مدل: " + (data.model || "—"));
+        else setStatus("off", "سرویس پاسخ می‌دهد، اما کلید یا مدل تنظیم نشده است.");
+      } catch (error) {
+        setStatus("off", "سرویس در دسترس نیست؛ آدرس و اجرای سرویس را بررسی کن.");
+      }
+    }
+
+    function append(role, content) {
+      const empty = log.querySelector(".empty");
+      if (empty) empty.remove();
+      const box = document.createElement("div");
+      box.className = "msg " + role;
+      const who = document.createElement("span");
+      who.className = "who";
+      who.textContent = role === "user" ? "تو" : role === "assistant" ? "کودی" : "پیام";
+      const text = document.createElement("span");
+      text.textContent = content;
+      box.append(who, text);
+      log.appendChild(box);
+      box.scrollIntoView({ block: "nearest" });
+    }
+
+    async function send() {
+      const content = messageInput.value.trim();
+      if (!content) return;
+      if (tokenInput.value.trim() === "" && localStorage.getItem("codino_ai_need_token") === "1") {
+        append("system", "این سرویس توکن دسترسی می‌خواهد؛ آن را در کادر بالا وارد کن.");
+        return;
+      }
+      append("user", content);
+      history.push({ role: "user", content });
+      messageInput.value = "";
+      sendButton.disabled = true;
+      try {
+        const response = await fetch(baseInput.value.trim().replace(/\/+$/, "") + "/v1/chat", {
+          method: "POST",
+          headers: headers(),
+          body: JSON.stringify({ messages: history.slice(-20), mode: modeInput.value }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          localStorage.setItem("codino_ai_need_token", data.code === "unauthorized" ? "1" : "0");
+          throw new Error(data.error || "دستیار در حال حاضر در دسترس نیست.");
+        }
+        localStorage.setItem("codino_ai_need_token", "0");
+        history.push({ role: "assistant", content: data.reply });
+        append("assistant", data.reply);
+      } catch (error) {
+        append("system", error && error.message ? error.message : "خطای نامشخص");
+      } finally {
+        sendButton.disabled = false;
+        messageInput.focus();
+      }
+    }
+
+    sendButton.addEventListener("click", send);
+    messageInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        send();
+      }
+    });
+    $("check").addEventListener("click", checkHealth);
+    $("clear").addEventListener("click", () => {
+      history.length = 0;
+      log.innerHTML = '<div class="empty">گفت‌وگو پاک شد. یک سؤال جدید بنویس.</div>';
+    });
+
+    checkHealth();
+  </script>
+</body>
+</html>
